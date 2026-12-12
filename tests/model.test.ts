@@ -2,7 +2,7 @@
 // Run: node --test tests/   (Node 22.18+, standard library only)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardIssue, dataScript, isExcludedForm, parseSnapshot }
+import { boardIssue, buildRadar, dataScript, isExcludedForm, parseSnapshot }
   from '../lib/model.ts';
 import type { Protocol, Radar, Snapshot } from '../lib/model.ts';
 
@@ -58,4 +58,35 @@ test('boardIssue enforces ranks, order, watchlist and farm steps', () => {
 test('dataScript escapes closing tags for inline embedding', () => {
   const radar = { rows: [{ name: 'x</script>' }] } as unknown as Radar;
   assert.ok(!dataScript(radar).includes('</script>'));
+});
+
+test('buildRadar accounting, capped value x odds, held-out metrics', () => {
+  const peers = Array.from({ length: 60 }, (_, i) => proto(
+    `peer-${i}`, `Peer ${i}`, {
+      tvl_usd: 50_000_000 * (1 + i / 10),
+      mcap_usd: 40_000_000 * (1 + i / 8), gecko_id: `g${i}`,
+      change_7d: (i % 7) - 3, listed_at: '2022-01-01',
+    }));
+  const candidates = Array.from({ length: 120 }, (_, i) => proto(
+    `cand-${i}`, `Candidate ${i}`, {
+      tvl_usd: 60_000_000 * (1 + i / 20), change_7d: (i % 5) - 2,
+    }));
+  const radar = buildRadar(snap([...peers, ...candidates], ['cand-0', 'cand-119']));
+  const a = radar.evidence.accounting;
+  assert.equal(a.total, 180);
+  assert.equal(a.tokenized + a.excluded_forms + a.ranked, a.total);
+  assert.equal(a.watchlist_covered, 2);
+  assert.ok(radar.evidence.value.median_fold > 0);
+  assert.ok(radar.evidence.odds.brier >= 0 && radar.evidence.odds.brier <= 1);
+  assert.ok(radar.evidence.odds.auc >= 0 && radar.evidence.odds.auc <= 1);
+  for (const r of radar.rows) {
+    assert.ok(r.value_capped_usd <= radar.evidence.value.cap_usd);
+    // launch_odds_pct is printed rounded to 0.1pt, so allow that rounding.
+    assert.ok(Math.abs(r.implied_value_usd
+      - r.value_capped_usd * r.launch_odds_pct / 100)
+      <= r.value_capped_usd * 0.001 + 1);
+    assert.ok(r.farm_steps.length >= 3 && r.farm_steps.length <= 12);
+  }
+  assert.equal(boardIssue(radar.rows, snap([...peers, ...candidates],
+    ['cand-0', 'cand-119'])), null);
 });
