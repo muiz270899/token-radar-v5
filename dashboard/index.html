@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exhibit Ledger — token launch radar, evidence first</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="custody">
+  <div class="custody-in">
+    <div>
+      <p class="kicker">MAKE.FUN · TOKEN-RADAR-01 · EXHIBIT LEDGER v5</p>
+      <h1>Implied value = value if it launches, capped, <em>× the odds it launches.</em></h1>
+      <p class="lede">Every number below is recomputed from the sealed snapshot
+      by the program that wrote this page. Terms that failed their held-out
+      test are printed as dropped. Most rows are not worth farming, and the
+      ledger says so.</p>
+    </div>
+    <div class="stamp" aria-label="Verified offline">
+      <span>VERIFIED</span><strong>OFFLINE ×2</strong>
+      <span>BYTE-IDENTICAL</span>
+    </div>
+  </div>
+  <div class="chain" id="chain"></div>
+</header>
+
+<main>
+  <section class="exhibits" aria-label="Evidence exhibits">
+    <article class="exhibit" id="ex1"></article>
+    <article class="exhibit" id="ex2"></article>
+    <article class="exhibit" id="ex3"></article>
+  </section>
+
+  <section class="limits" id="limits" aria-label="Limitations"></section>
+
+  <section class="controls" aria-label="Filter and sort the board">
+    <label class="grow">Search
+      <input id="q" type="search" placeholder="Protocol or slug…" autocomplete="off">
+    </label>
+    <label>Category
+      <select id="cat"><option value="">All categories</option></select>
+    </label>
+    <label>Verdict
+      <select id="verdict">
+        <option value="">All verdicts</option>
+        <option>FARM</option><option>MARGINAL</option><option>SKIP</option>
+      </select>
+    </label>
+    <label>Sort by
+      <select id="sort">
+        <option value="rank">Implied value (rank)</option>
+        <option value="odds">Launch odds</option>
+        <option value="wage">Net $/hour</option>
+        <option value="tvl">TVL</option>
+        <option value="growth">7d growth</option>
+      </select>
+    </label>
+    <label class="check">
+      <input id="watchOnly" type="checkbox"> Watchlist only
+    </label>
+    <p class="count" id="count" role="status"></p>
+  </section>
+
+  <section id="detail" class="detail" hidden></section>
+
+  <div class="board-wrap">
+    <table class="board" id="board">
+      <thead><tr>
+        <th>#</th><th>Protocol</th><th>Category</th><th class="num">TVL</th>
+        <th class="num">Value if launch (capped)</th><th class="num">Odds</th>
+        <th class="num">Implied V×p</th><th class="num">Range</th>
+        <th>Verdict</th><th class="num">Net $/h</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
