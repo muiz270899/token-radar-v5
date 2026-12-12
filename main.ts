@@ -68,7 +68,9 @@ function copyFiles(from: string, to: string): string[] {
 
 const pageFiles = copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
-if (shots.length < 3) fail(`screenshots/ holds ${shots.length} images: hand in 3`);
+if (shots.length < 3 || shots.length > 4) {
+  fail(`screenshots/ holds ${shots.length} images: gate allows 3 to 4`);
+}
 for (const name of shots) {
   if (!IMAGE_NAME.test(name)) fail(`screenshots/${name}: bad image name`);
 }
