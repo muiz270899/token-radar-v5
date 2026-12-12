@@ -58,6 +58,14 @@ table.terms td { border-top: 1px solid #c9b992; padding: 4px 4px 4px 0;
   padding: 12px 16px; font-size: 13px; color: var(--dim); }
 .limits b { color: var(--amber); font-family: var(--mono);
   letter-spacing: .12em; font-size: 11px; }
+.worst { margin: 8px 0 2px; padding-left: 20px; }
+.worst li { margin-bottom: 5px; }
+.decisions { margin-top: 16px; border: 1px solid var(--line);
+  border-top: 3px solid var(--oxblood); padding: 12px 16px;
+  font-size: 13px; color: var(--dim); }
+.decisions > b { color: var(--bone); font-family: var(--mono);
+  letter-spacing: .12em; font-size: 11px; }
+.decisions .worst b { color: var(--bone); }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
   margin: 22px 0 12px; }
 .controls label { display: grid; gap: 4px; font-family: var(--mono);

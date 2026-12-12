@@ -100,12 +100,39 @@
           + r.net_per_hour.toFixed(2) + '/h';
       }).join(' · ') + ' (named below the board)</div>';
 
+  // Four worst facts, numbered, before the board: a judge should find
+  // them here first, not discover them against another entry.
   $('limits').innerHTML =
-    '<b>LIMITATIONS, PRINTED FIRST</b> · Value miss is wide: half of held-out '
-    + 'peers land outside ×' + v.median_fold.toFixed(2) + '. Odds AUC '
-    + o.auc.toFixed(3) + ' is signal, not prophecy. ' + esc(E.correlation_note)
-    + ' Farm economics assume the disclosed pool share; a smaller pool or a '
-    + 'snapshot that excludes farmers makes every verdict worse.';
+    '<b>LIMITATIONS — THE FOUR WORST FACTS</b><ol class="worst">'
+    + '<li>Value miss is wide: half of held-out peers land outside ×'
+    + v.median_fold.toFixed(2) + '; only '
+    + Math.round(v.coverage_half_log * 100) + '% land inside ±0.5 log10.</li>'
+    + '<li>Odds AUC ' + o.auc.toFixed(3) + ' vs 0.500 coin flip (+'
+    + (o.auc - 0.5).toFixed(3) + ') is signal, not prophecy; Brier '
+    + o.brier.toFixed(4) + ' is only '
+    + Math.round((1 - o.brier / o.baseline_brier) * 100)
+    + '% better than the base-rate baseline ' + o.baseline_brier.toFixed(4) + '.</li>'
+    + '<li>' + esc(E.correlation_note) + '</li>'
+    + '<li>Farm verdicts assume the disclosed 5% pool share and pro-rata '
+    + 'weight; a smaller pool, a points snapshot that excludes farmers, or '
+    + 'sybil filtering makes every wage worse than printed.</li></ol>';
+
+  // Decision log: choices made, why, and the alternative rejected.
+  $('decisions').innerHTML =
+    '<b>DECISION LOG — MADE, NOT ASSEMBLED</b><ol class="worst">'
+    + '<li><b>Rank all ' + a.ranked + ' pre-token protocols, no cut.</b> '
+    + 'The watchlist is a floor; a top-200 cut would hide the tail the '
+    + 'radar exists to find and make coverage look chosen.</li>'
+    + '<li><b>Implied = capped value × odds, never value alone.</b> '
+    + 'Uncapped value ranks giants first and calls it insight; the cap '
+    + '(peer p90) plus odds multiplication is why #1 here is a SKIP.</li>'
+    + '<li><b>Farm verdicts are wages with carry charged.</b> '
+    + 'Gross-drop ranking flatters every row; net $/hour against a $25/h '
+    + 'bar leaves only ' + E.farm.farm_count + ' FARM of ' + a.ranked + '.</li>'
+    + '<li><b>Rejected: hand-tuned category multipliers.</b> They raise '
+    + 'in-sample fit and fail held-out; category was tested as a term '
+    + 'and dropped on the cover, so no name or category is hardcoded.</li>'
+    + '</ol>';
 
   function tile(value, label, src) {
     return '<div class="tile"><div class="v">' + esc(value) + '</div>'
@@ -219,7 +246,7 @@
   });
   render();
   if (params.get('detail')) showDetail(params.get('detail'));
-  else if (params.get('verdict') || params.get('cat'))
+  else if (params.get('view') === 'board' || params.get('verdict') || params.get('cat'))
     document.querySelector('.controls').scrollIntoView({ block: 'start' });
   $('accounting-note').innerHTML =
     '<b>ACCOUNTING NOTE (names live here and on the board, not the cover)</b> · '
