@@ -50,12 +50,14 @@ export interface Evidence {
     never_ranked_giants: string[] };
   value: { peers: number; median_fold: number; rmse_log10: number;
     baseline_median_fold: number; coverage_half_log: number;
-    coverage_one_log: number; cap_usd: number; cap_basis: string;
+    coverage_one_log: number; baseline_coverage_half_log: number;
+    baseline_coverage_one_log: number; cap_usd: number; cap_basis: string;
     terms: TermVerdict[] };
   odds: { n: number; brier: number; baseline_brier: number; auc: number;
     terms: TermVerdict[] };
   farm: { scenario: string; farm_count: number; marginal_count: number;
-    skip_count: number; never_farm: { name: string; net_per_hour: number }[] };
+    skip_count: number;
+    never_farm: { rank: number; name: string; net_per_hour: number }[] };
   correlation_note: string;
 }
 export interface Radar {
@@ -350,18 +352,19 @@ export function buildRadar(snapshot: Snapshot): Radar {
   const finalResid = valueResiduals(peers, snapshot.as_of, keptValue);
   const predictValue = fitValue(peers, snapshot.as_of, keptValue);
   const cap = Math.round(percentile(peers.map((p) => p.mcap_usd!), 0.9));
-  const baselineFold = (() => {
+  const baselineErrs = (() => {
     const order = [...peers].sort((a, b) => (a.slug < b.slug ? -1 : 1));
     const errs: number[] = [];
     for (let k = 0; k < 5; k++) {
       const train = order.filter((_, i) => i % 5 !== k);
       const ratio = median(train.map((p) => Math.min(p.mcap_usd! / p.tvl_usd, 3)));
       for (const p of order.filter((_, i) => i % 5 === k)) {
-        errs.push(Math.abs(Math.log10(p.mcap_usd!) - Math.log10(ratio * p.tvl_usd)));
+        errs.push(Math.log10(p.mcap_usd!) - Math.log10(ratio * p.tvl_usd));
       }
     }
-    return medianFold(errs);
+    return errs;
   })();
+  const baselineFold = medianFold(baselineErrs);
 
   // Odds terms: chosen by held-out Brier against the age+catrate pair.
   const oddsPairs: [string, Set<OddsTerm>][] = [
@@ -443,6 +446,10 @@ export function buildRadar(snapshot: Snapshot): Radar {
         finalResid.filter((r) => Math.abs(r) <= 0.5).length / finalResid.length, 3),
       coverage_one_log: round(
         finalResid.filter((r) => Math.abs(r) <= 1).length / finalResid.length, 3),
+      baseline_coverage_half_log: round(
+        baselineErrs.filter((r) => Math.abs(r) <= 0.5).length / baselineErrs.length, 3),
+      baseline_coverage_one_log: round(
+        baselineErrs.filter((r) => Math.abs(r) <= 1).length / baselineErrs.length, 3),
       cap_usd: cap,
       cap_basis: '90th percentile of traded-peer market caps',
       terms: valueTerms,
@@ -461,7 +468,8 @@ export function buildRadar(snapshot: Snapshot): Radar {
       skip_count: rows.filter((r) => r.farm_verdict === 'SKIP').length,
       never_farm: [...rows].sort((a, b) =>
         a.farm_net_per_hour_usd - b.farm_net_per_hour_usd)
-        .slice(0, 5).map((r) => ({ name: r.name, net_per_hour: r.farm_net_per_hour_usd })),
+        .slice(0, 5).map((r) => ({ rank: r.rank, name: r.name,
+          net_per_hour: r.farm_net_per_hour_usd })),
     },
     correlation_note: 'Value and odds share the age/size record, so the '
       + 'product V x p is not two independent draws; the printed range '

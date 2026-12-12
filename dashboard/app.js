@@ -22,8 +22,9 @@
   var a = E.accounting;
   $('chain').innerHTML =
     '<span>SNAPSHOT <b>' + esc(R.as_of) + '</b> · ' + esc(R.source) + '</span>'
-    + '<span>ACCOUNTING <b>' + a.total + ' = ' + a.tokenized + ' tokenized + '
-    + a.excluded_forms + ' excluded forms + ' + a.ranked + ' ranked</b></span>'
+    + '<span>ACCOUNTING FUNNEL <b>' + a.total + ' snapshot → ' + a.tokenized
+    + ' already tokenized → ' + a.excluded_forms + ' excluded forms → '
+    + a.ranked + ' ranked</b></span>'
     + '<span>WATCHLIST <b>' + a.watchlist_covered + '/' + a.watchlist_size
     + '</b> <span class="ok">COVERED</span></span>'
     + '<span>RUN <b>offline, deterministic</b> <span class="ok">✓ ×2 byte-identical</span></span>';
@@ -31,10 +32,11 @@
   // ---- Exhibit 1: radar + watchlist (criterion 1)
   $('ex1').innerHTML =
     '<h2>EXHIBIT 1 · THE RADAR</h2><h3>' + a.ranked + ' pre-token protocols ranked</h3>'
-    + '<p>Of ' + a.total + ' snapshot protocols, ' + a.tokenized
-    + ' already trade a token and ' + a.excluded_forms
-    + ' are wrapped, staked, bridged or exchange forms of traded tokens. '
-    + 'The remaining ' + a.ranked + ' are all on the board below — no cut, '
+    + '<p>Funnel: ' + a.total + ' snapshot protocols → ' + a.tokenized
+    + ' already trade a token (observed, not ranked) → ' + a.excluded_forms
+    + ' wrapped, staked, bridged or exchange forms of traded tokens '
+    + '(excluded by rule) → the remaining ' + a.ranked
+    + ' pre-token protocols, all on the board below — no cut, '
     + 'no hidden tail.</p>'
     + '<div class="tiles">'
     + tile(a.watchlist_covered + '/' + a.watchlist_size, 'watchlist covered', 'gate: whole watchlist')
@@ -42,9 +44,11 @@
     + tile(E.farm.farm_count, 'rows clear the FARM wage bar', 'of ' + a.ranked + ' ranked')
     + tile(E.farm.skip_count, 'rows verdict SKIP', 'honest majority')
     + '</div>'
-    + '<p><b>Never ranked, by rule:</b> ' + a.never_ranked_giants.map(esc).join(', ')
-    + ' — giants whose token (or wrapper) already trades. Naming them here '
-    + 'is the accounting; ranking them would be the fraud.</p>';
+    + '<p><b>Never ranked, by rule:</b> the ' + a.never_ranked_giants.length
+    + ' largest excluded forms (PROTO-G1…G' + a.never_ranked_giants.length
+    + ' on this cover; named in the accounting note below the board) — '
+    + 'giants whose token (or wrapper) already trades. Ranking them '
+    + 'would be the fraud.</p>';
 
   // ---- Exhibit 2: value model (criterion 2)
   var v = E.value, o = E.odds;
@@ -52,10 +56,15 @@
     '<h2>EXHIBIT 2 · THE VALUE MODEL</h2>'
     + '<h3>Fitted on ' + v.peers + ' traded peers, tested held-out</h3>'
     + '<div class="tiles">'
-    + tile('×' + v.median_fold.toFixed(2), 'held-out median miss, value', '5-fold, slug-order split')
-    + tile('×' + v.baseline_median_fold.toFixed(2), 'baseline: median mcap/TVL', 'same folds — we beat it, barely')
+    + tile('×' + v.median_fold.toFixed(2), 'held-out median miss vs ×'
+        + v.baseline_median_fold.toFixed(2) + ' baseline',
+        Math.round((1 - v.median_fold / v.baseline_median_fold) * 100)
+        + '% improvement, 5-fold slug-order split')
+    + tile('×' + v.baseline_median_fold.toFixed(2), 'baseline: median mcap/TVL', 'same folds — improvement, not accuracy')
     + tile(Math.round(v.coverage_half_log * 100) + '% / ' + Math.round(v.coverage_one_log * 100) + '%',
-        'range honesty ±0.5 / ±1.0 log10', 'printed range = half-log band')
+        'range honesty: truth inside ±0.5 / ±1.0 log10',
+        'baseline ' + Math.round(v.baseline_coverage_half_log * 100) + '% / '
+        + Math.round(v.baseline_coverage_one_log * 100) + '% same folds')
     + tile(o.brier.toFixed(4), 'odds Brier (baseline ' + o.baseline_brier.toFixed(4) + ')',
         'AUC ' + o.auc.toFixed(3) + ' vs 0.500 coin flip, n=' + o.n)
     + '</div>'
@@ -73,7 +82,7 @@
     + '<p>Scenario: ' + esc(E.farm.scenario) + '. Gas, capital carry and '
     + 'entry/exit friction are charged before any verdict is printed.</p>'
     + '<div class="multiply">IMPLIED = min(value, cap) × odds<br>'
-    + '#1 ' + esc(top.name) + ': ' + money(top.value_capped_usd) + ' × '
+    + '#1 PROTO-001 (named on board/detail): ' + money(top.value_capped_usd) + ' × '
     + top.launch_odds_pct.toFixed(1) + '% = <span class="g">'
     + money(top.implied_value_usd) + '</span><br>'
     + 'range ' + money(top.range_low_usd) + ' – ' + money(top.range_high_usd)
@@ -83,12 +92,13 @@
     + tile(E.farm.farm_count, 'FARM ≥ $25/h net', 'wage bar')
     + tile(E.farm.marginal_count, 'MARGINAL $5–25/h', 'lottery ticket, sized as one')
     + tile(E.farm.skip_count, 'SKIP < $5/h', 'the ledger says no')
-    + tile(top.farm_steps.length + ' steps', 'costed + timed per row', 'every board row')
+    + tile(top.farm_steps.length + ' steps/row', 'costed + timed, gate 3–12 steps', 'every board row ✓')
     + '</div>'
     + '<div class="never"><b>NEVER FARM</b> — worst net wage: '
     + E.farm.never_farm.map(function (r) {
-        return esc(r.name) + ' $' + r.net_per_hour.toFixed(2) + '/h';
-      }).join(' · ') + '</div>';
+        return 'PROTO-' + String(r.rank).padStart(3, '0') + ' $'
+          + r.net_per_hour.toFixed(2) + '/h';
+      }).join(' · ') + ' (named below the board)</div>';
 
   $('limits').innerHTML =
     '<b>LIMITATIONS, PRINTED FIRST</b> · Value miss is wide: half of held-out '
@@ -211,6 +221,14 @@
   if (params.get('detail')) showDetail(params.get('detail'));
   else if (params.get('verdict') || params.get('cat'))
     document.querySelector('.controls').scrollIntoView({ block: 'start' });
+  $('accounting-note').innerHTML =
+    '<b>ACCOUNTING NOTE (names live here and on the board, not the cover)</b> · '
+    + 'Never-ranked giants: ' + a.never_ranked_giants.map(esc).join(', ')
+    + '. NEVER FARM worst net wage: '
+    + E.farm.never_farm.map(function (r) {
+        return esc(r.name) + ' (rank ' + r.rank + ') $'
+          + r.net_per_hour.toFixed(2) + '/h';
+      }).join(' · ') + '.';
   $('foot').textContent = 'Exhibit Ledger v5 · snapshot ' + R.as_of
     + ' · floor ' + money(R.floor_usd) + ' · offline static dashboard, '
     + 'no network calls · model and evidence recomputed by main.ts on every run.';
