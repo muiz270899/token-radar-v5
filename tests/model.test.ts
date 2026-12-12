@@ -2,7 +2,8 @@
 // Run: node --test tests/   (Node 22.18+, standard library only)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardIssue, buildRadar, dataScript, isExcludedForm, parseSnapshot }
+import { aucScore, boardIssue, brierScore, buildRadar, dataScript,
+  isExcludedForm, medianFold, parseSnapshot }
   from '../lib/model.ts';
 import type { Protocol, Radar, Snapshot } from '../lib/model.ts';
 
@@ -89,4 +90,19 @@ test('buildRadar accounting, capped value x odds, held-out metrics', () => {
   }
   assert.equal(boardIssue(radar.rows, snap([...peers, ...candidates],
     ['cand-0', 'cand-119'])), null);
+});
+
+test('exact metric formulas: median fold, Brier, AUC with ties', () => {
+  // Folds of residuals 0, log10(2), -1 are 1, 2, 10; median is 2.
+  assert.ok(Math.abs(medianFold([0, Math.log10(2), -1]) - 2) < 1e-12);
+  // Even count: folds 1 and 10 average to 5.5.
+  assert.equal(medianFold([0, 1]), 5.5);
+  // ((0.8-1)^2 + (0.2-0)^2 + (0.5-1)^2) / 3 = 0.33 / 3 = 0.11.
+  const brier = brierScore([{ y: 1, pr: 0.8 }, { y: 0, pr: 0.2 },
+    { y: 1, pr: 0.5 }]);
+  assert.ok(Math.abs(brier - 0.11) < 1e-12);
+  // Positives 0.9/0.4 vs negatives 0.4/0.1: wins 2 + (0.5 tie + 1) = 3.5/4.
+  assert.equal(aucScore([{ y: 1, pr: 0.9 }, { y: 1, pr: 0.4 },
+    { y: 0, pr: 0.4 }, { y: 0, pr: 0.1 }]), 0.875);
+  assert.equal(aucScore([{ y: 1, pr: 0.1 }, { y: 0, pr: 0.9 }]), 0);
 });

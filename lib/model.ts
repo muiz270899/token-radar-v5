@@ -186,7 +186,17 @@ function valueResiduals(peers: Protocol[], asOf: string, terms: Set<ValueTerm>):
   }
   return resid;
 }
-const medianFold = (resid: number[]) => median(resid.map((r) => 10 ** Math.abs(r)));
+export const medianFold = (resid: number[]) =>
+  median(resid.map((r) => 10 ** Math.abs(r)));
+export const brierScore = (rows: { y: number; pr: number }[]) =>
+  rows.reduce((s, r) => s + (r.pr - r.y) ** 2, 0) / rows.length;
+export function aucScore(rows: { y: number; pr: number }[]): number {
+  const pos = rows.filter((r) => r.y === 1).map((r) => r.pr);
+  const neg = rows.filter((r) => r.y === 0).map((r) => r.pr);
+  let wins = 0;
+  for (const a of pos) for (const b of neg) wins += a > b ? 1 : a === b ? 0.5 : 0;
+  return wins / (pos.length * neg.length);
+}
 
 // ---------------------------------------------------------- odds model
 type OddsTerm = 'size' | 'age' | 'growth' | 'catrate' | 'chains' | 'sluglen';
@@ -235,12 +245,7 @@ function oddsHeldOut(all: Protocol[], asOf: string, terms: Set<OddsTerm>) {
     for (const p of order.filter((_, i) => i % 5 === k)) preds.set(p.slug, predict(p));
   }
   const rows = order.map((p) => ({ y: hasToken(p) ? 1 : 0, pr: preds.get(p.slug)! }));
-  const brier = rows.reduce((s, r) => s + (r.pr - r.y) ** 2, 0) / rows.length;
-  const pos = rows.filter((r) => r.y === 1).map((r) => r.pr);
-  const neg = rows.filter((r) => r.y === 0).map((r) => r.pr);
-  let wins = 0;
-  for (const a of pos) for (const b of neg) wins += a > b ? 1 : a === b ? 0.5 : 0;
-  return { brier, auc: wins / (pos.length * neg.length) };
+  return { brier: brierScore(rows), auc: aucScore(rows) };
 }
 
 // ---------------------------------------------------------- farm plans
